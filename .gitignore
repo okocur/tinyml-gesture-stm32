@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+data/raw/**/*.csv
+!data/raw/.gitkeep
+models/*.pt
+# STM32CubeIDE
+firmware/**/Debug/
+firmware/**/Release/
+firmware/**/.settings/
