@@ -73,8 +73,8 @@ def main() -> None:
 
     args.out.mkdir(exist_ok=True)
     torch.save(model.state_dict(), args.out / "gesture_fp32.pt")
-    json.dump({"mean": mean.ravel().tolist(), "std": std.ravel().tolist(), "classes": CLASSES},
-              open(args.out / "norm.json", "w"), indent=2)
+    norm = {"mean": mean.ravel().tolist(), "std": std.ravel().tolist(), "classes": CLASSES}
+    (args.out / "norm.json").write_text(json.dumps(norm, indent=2))
     np.savez_compressed(args.out / "test_set.npz", x=Xn[test], y=y[test], x_train=Xn[~test])
     torch.onnx.export(model, xte[:1], args.out / "gesture_fp32.onnx", input_names=["imu"],
                       output_names=["logits"], opset_version=13, dynamo=False)

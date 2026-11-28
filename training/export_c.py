@@ -18,12 +18,14 @@ def c_array(values) -> str:
 
 
 def main() -> None:
-    norm = json.load(open(MODELS / "norm.json"))
+    norm = json.loads((MODELS / "norm.json").read_text())
     d = np.load(MODELS / "test_set.npz")
     golden = d["x"][0].astype(np.float32)  # déjà normalisée, forme (6, 200)
-    sess = ort.InferenceSession(str(MODELS / "gesture_int8.onnx"), providers=["CPUExecutionProvider"])
+    sess = ort.InferenceSession(str(MODELS / "gesture_int8.onnx"),
+                                providers=["CPUExecutionProvider"])
     expected = sess.run(None, {"imu": golden[None]})[0][0]
     classes = ", ".join(f'"{c}"' for c in norm["classes"])
+    top = norm["classes"][int(expected.argmax())]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(f"""/* Généré par training/export_c.py : ne pas modifier à la main */
 #ifndef MODEL_PARAMS_H
@@ -39,12 +41,12 @@ static const float NORM_STD[N_CHANNELS] = {{{c_array(norm["std"])}}};
 
 /* Fenêtre de test normalisée, rangée canal par canal : GOLDEN_IN[c * WINDOW_LEN + t] */
 static const float GOLDEN_IN[N_CHANNELS * WINDOW_LEN] = {{{c_array(golden)}}};
-/* Logits attendus (onnxruntime, modèle int8) ; classe attendue : {norm["classes"][int(expected.argmax())]} */
+/* Logits attendus (onnxruntime, modèle int8) ; classe attendue : {top} */
 static const float GOLDEN_OUT[N_CLASSES] = {{{c_array(expected)}}};
 
 #endif
 """)
-    print(f"{OUT} écrit (classe golden attendue : {norm['classes'][int(expected.argmax())]})")
+    print(f"{OUT} écrit (classe golden attendue : {top})")
 
 
 if __name__ == "__main__":
